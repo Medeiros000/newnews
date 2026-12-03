@@ -21,7 +21,7 @@ const envSchema = z.object({
 		context.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'JWT_SECRET e JWT_REFRESH_SECRET devem ser configurados em produção.' });
 	}
 	if (config.NODE_ENV === 'production' && !process.env.CORS_ORIGINS?.trim()) {
-		context.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'CORS_ORIGINS deve conter a origem pública do frontend em produção.' });
+		context.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'CORS_ORIGINS deve conter as origens autorizadas em produção.' });
 	}
 });
 
