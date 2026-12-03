@@ -22,13 +22,19 @@ const prisma = new PrismaClient({ adapter });
 const categories = [
     { name: 'general', label: 'Geral', icon: '📰' },
     { name: 'entertainment', label: 'Entretenimento', icon: '🎨' },
-    { name: 'society', label: 'Sociedade', icon: '🏛️' },
+    { name: 'society', label: 'Sociedade', icon: '🏠' },
     { name: 'science_technology', label: 'Tecnologia', icon: '💻' },
-    { name: 'politics_government', label: 'Política e Governo', icon: '⚖️' },
-    { name: 'economy_business_finance', label: 'Finanças & Negócios', icon: '💰' },
-    { name: 'sport', label: 'Esportes', icon: '⚽' },
+    { name: 'politics_government', label: 'Política e Governo', icon: '🏠' },
+    { name: 'economy_business_finance', label: 'Finanças', icon: '💰' },
+    { name: 'arts_culture_entertainment', label: 'Entretenimento', icon: '🎨' },
+    { name: 'lifestyle_leisure', label: 'Lazer', icon: '🏠' },
+    { name: 'sport', label: 'Esportes', icon: '🏀' },
+    { name: 'crime_law_justice', label: 'Justiça', icon: '🛡️' },
+    { name: 'education', label: 'Educação', icon: '🎓' },
     { name: 'health_medicine', label: 'Saúde', icon: '💉' },
     { name: 'environment_sustainability', label: 'Meio Ambiente', icon: '🌱' },
+    { name: 'travel_tourism', label: 'Viagem e Turismo', icon: '🗺️' },
+    { name: 'culture_leisure', label: 'Cultura e Lazer', icon: '🎨' },
 ];
 
 const tags = [

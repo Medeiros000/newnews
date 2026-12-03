@@ -26,12 +26,38 @@ export class NewsRepository {
 		this.categories = Object.freeze(categories);
 	}
 
-	private getCategoryId(categoryName: string) {
+	private async getCategoryId(categoryName: string): Promise<string> {
 		const category = this.categories.find((cat) => cat.getName() === categoryName);
-		if (!category) {
-			throw new Error(`Categoria não encontrada: ${categoryName}`);
-		}
-		return category.getId();
+		if (category) return category.getId();
+
+		const knownCategories: Record<string, { label: string; icon: string }> = {
+			general: { label: 'Geral', icon: '📰' },
+			entertainment: { label: 'Entretenimento', icon: '🎨' },
+			society: { label: 'Sociedade', icon: '🏠' },
+			science_technology: { label: 'Tecnologia', icon: '💻' },
+			politics_government: { label: 'Política e Governo', icon: '🏠' },
+			economy_business_finance: { label: 'Finanças', icon: '💰' },
+			arts_culture_entertainment: { label: 'Entretenimento', icon: '🎨' },
+			lifestyle_leisure: { label: 'Lazer', icon: '🏠' },
+			sport: { label: 'Esportes', icon: '🏀' },
+			crime_law_justice: { label: 'Justiça', icon: '🛡️' },
+			education: { label: 'Educação', icon: '🎓' },
+			health_medicine: { label: 'Saúde', icon: '💉' },
+			environment_sustainability: { label: 'Meio Ambiente', icon: '🌱' },
+			travel_tourism: { label: 'Viagem e Turismo', icon: '🗺️' },
+			culture_leisure: { label: 'Cultura e Lazer', icon: '🎨' },
+		};
+		const metadata = knownCategories[categoryName] ?? {
+			label: categoryName.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+			icon: '📰',
+		};
+		const createdCategory = await this.prisma.category.upsert({
+			where: { name: categoryName },
+			update: {},
+			create: { name: categoryName, ...metadata },
+			select: { id: true },
+		});
+		return createdCategory.id;
 	}
 
 	async saveMany(newsItems: NormalizedNews[]) {
@@ -57,13 +83,13 @@ export class NewsRepository {
 				batchUrls.add(item.url);
 				return true;
 			})
-			.map((item) => {
+			.map(async (item) => {
 				const title = item.title || item.description || '';
 				const slug = item.slug || generateSlug(title);
 
 				return {
 					...(item.id ? { id: item.id } : {}),
-					categoryId: this.getCategoryId(item.category),
+					categoryId: await this.getCategoryId(item.category),
 					title,
 					slug,
 					description: item.description || '',
@@ -75,7 +101,8 @@ export class NewsRepository {
 					publishedAt: item.published_at,
 				};
 			});
-		const result = data.length === 0 ? { count: 0 } : await this.prisma.news.createMany({ data });
+		const resolvedData = await Promise.all(data);
+		const result = resolvedData.length === 0 ? { count: 0 } : await this.prisma.news.createMany({ data: resolvedData });
 		console.log(`✅ ${result.count} notícias salvas no banco de dados.`);
 		return result;
 	}
