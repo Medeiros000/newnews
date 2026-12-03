@@ -9,5 +9,5 @@ export interface INewsController {
   createNews(request: Request, response: Response, next: NextFunction): Promise<void>;
   updateNews(request: Request, response: Response, next: NextFunction): Promise<void>;
   deleteNews(request: Request, response: Response, next: NextFunction): Promise<void>;
-  startNewsIngestion(request: Request, response: Response): void;
+  startNewsIngestion(request: Request, response: Response, next: NextFunction): Promise<void>;
 }

@@ -100,6 +100,7 @@ O worker executa uma busca de notícias imediatamente ao iniciar e repete a cada
 | `USE_REDIS` | `true` | Define se o cache Redis deve ser utilizado (`true`) ou ignorado (`false`). |
 | `REDIS_URL` | `redis://localhost:6379` | URL de conexão com a instância do Redis. |
 | `CURRENTS_API_KEY` | — | Chave de autenticação da Currents API para o worker. |
+| `NEWS_INGESTION_API_KEY` | — | Segredo aleatório com pelo menos 32 caracteres para permitir que serviços externos enviem notícias pelo endpoint `/api/news/ingest`. Configure no backend e no cliente que envia notícias. |
 | `JWT_SECRET` / `JWT_REFRESH_SECRET` | desenvolvimento local | Segredos independentes usados para assinar os tokens. Em produção ambos são obrigatórios. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Credenciais privadas opcionais para criar/atualizar a conta administradora no seed. A senha deve ter pelo menos 12 caracteres. |
 | `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Origens exatas autorizadas para chamadas do frontend e sessão com cookie HttpOnly. Em produção, configure esta variável no ambiente do backend, incluindo `https://new-news-noticias.vercel.app` e qualquer domínio adicional do frontend, separados por vírgula. |
@@ -119,6 +120,7 @@ Todas as rotas utilizam o prefixo `/api` (com exceção da raiz `/` que exibe um
 | `GET` | `/api/categories` | Lista todas as categorias cadastradas. |
 | `GET` | `/api/categories/:id` | Retorna uma categoria específica pelo seu UUID. |
 | `GET` | `/api/news` | Lista notícias com suporte a filtros (`query`, `category`) e paginação (`page`, `limit`). |
+| `POST` | `/api/news/ingest` | Insere uma notícia enviada por um serviço externo; exige o cabeçalho `x-news-ingestion-key` configurado em `NEWS_INGESTION_API_KEY`. |
 | `GET` | `/api/news/search` | Alias alternativo de busca textual para `/api/news`. |
 | `GET` | `/api/news/:id` | Retorna uma notícia específica pelo seu UUID. |
 | `GET` | `/api/news/:id/related` | Retorna notícias relacionadas da mesma categoria (parâmetro `limit`). |

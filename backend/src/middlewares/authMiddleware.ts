@@ -1,8 +1,35 @@
 import type { Request, Response, NextFunction } from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import { verifyAccessToken, type TokenPayload } from '../utils/jwt.js';
 import { PrismaService } from '../services/PrismaService.js';
+import { env } from '../config/env.js';
 
 export interface AuthenticatedUser extends TokenPayload {}
+
+/** Allows trusted ingestion clients without requiring an interactive user session. */
+export function ensureNewsIngestionKey(request: Request, response: Response, next: NextFunction): void {
+  const configuredKey = env.NEWS_INGESTION_API_KEY;
+  const providedKey = request.get('x-news-ingestion-key');
+
+  if (!configuredKey) {
+    response.status(503).json({ success: false, error: 'Ingestão via API não está configurada.' });
+    return;
+  }
+
+  if (!providedKey) {
+    response.status(401).json({ success: false, error: 'Chave de ingestão não fornecida.' });
+    return;
+  }
+
+  const expected = Buffer.from(configuredKey);
+  const received = Buffer.from(providedKey);
+  if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
+    response.status(401).json({ success: false, error: 'Chave de ingestão inválida.' });
+    return;
+  }
+
+  next();
+}
 
 declare global {
   namespace Express {

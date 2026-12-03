@@ -15,6 +15,7 @@ const envSchema = z.object({
 		.default(true),
 	REDIS_URL: z.string().default('redis://localhost:6379'),
 	CORS_ORIGINS: z.string().default('http://localhost:8080,http://localhost:5173'),
+	NEWS_INGESTION_API_KEY: z.string().min(32).optional(),
 	CURRENTS_API_KEY: z.string().optional(),
 }).superRefine((config, context) => {
 	if (config.NODE_ENV === 'production' && (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET)) {
