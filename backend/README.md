@@ -102,7 +102,7 @@ O worker executa uma busca de notícias imediatamente ao iniciar e repete a cada
 | `CURRENTS_API_KEY` | — | Chave de autenticação da Currents API para o worker. |
 | `JWT_SECRET` / `JWT_REFRESH_SECRET` | desenvolvimento local | Segredos independentes usados para assinar os tokens. Em produção ambos são obrigatórios. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Credenciais privadas opcionais para criar/atualizar a conta administradora no seed. A senha deve ter pelo menos 12 caracteres. |
-| `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Origens autorizadas para a sessão com cookie HttpOnly; informe a origem pública do frontend em produção. |
+| `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Origens adicionais autorizadas para a sessão com cookie HttpOnly. A origem oficial `https://new-news-noticias.vercel.app` já é permitida; informe outras origens exatas separadas por vírgula. |
 
 O access token dura uma hora e é usado no cabeçalho de autorização. O refresh token fica em cookie `HttpOnly`, `Secure` e `SameSite=None` em produção; ele não é enviado no JSON nem guardado no `localStorage`. O cookie de produção exige `CORS_ORIGINS` com a origem exata do frontend e `REDIS_URL` funcional para rotação e revogação de sessões.
 
