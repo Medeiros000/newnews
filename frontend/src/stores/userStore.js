@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { authService, userService } from '@/services';
+import { authService, setAccessToken, userService } from '@/services';
+
+let authInitializationPromise;
 
 export const useUserStore = create((set, get) => ({
   user: null,
@@ -7,34 +9,36 @@ export const useUserStore = create((set, get) => ({
   notifications: [],
 
   initAuth: async () => {
-    const token = localStorage.getItem('nn_access_token');
-    if (!token) {
-      set({ user: null, isLoadingUser: false });
-      return;
-    }
+    if (authInitializationPromise) return authInitializationPromise;
+    authInitializationPromise = (async () => {
+      try {
+        const refreshed = await authService.refresh();
+        if (!refreshed.success || !refreshed.data?.accessToken) throw new Error('Sessão ausente');
+      } catch {
+        setAccessToken(null);
+        set({ user: null, isLoadingUser: false });
+        return;
+      }
 
-    try {
-      set({ isLoadingUser: true });
-      const res = await authService.getMe();
-      if (res.success && res.data) {
-        set({ user: res.data, isLoadingUser: false });
-      } else {
+      try {
+        set({ isLoadingUser: true });
+        const res = await authService.getMe();
+        if (res.success && res.data) set({ user: res.data, isLoadingUser: false });
+        else set({ user: null, isLoadingUser: false });
+      } catch {
+        setAccessToken(null);
         set({ user: null, isLoadingUser: false });
       }
-    } catch {
-      localStorage.removeItem('nn_access_token');
-      localStorage.removeItem('nn_refresh_token');
-      set({ user: null, isLoadingUser: false });
+    })();
+    try {
+      return await authInitializationPromise;
+    } finally {
+      authInitializationPromise = null;
     }
   },
 
   login: (authData) => {
-    if (authData.accessToken) {
-      localStorage.setItem('nn_access_token', authData.accessToken);
-    }
-    if (authData.refreshToken) {
-      localStorage.setItem('nn_refresh_token', authData.refreshToken);
-    }
+    setAccessToken(authData.accessToken);
     set({ user: authData.user || authData, isLoadingUser: false });
   },
 
@@ -42,8 +46,7 @@ export const useUserStore = create((set, get) => ({
     try {
       await authService.logout();
     } catch {}
-    localStorage.removeItem('nn_access_token');
-    localStorage.removeItem('nn_refresh_token');
+    setAccessToken(null);
     set({ user: null, notifications: [] });
   },
 

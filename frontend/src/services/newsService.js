@@ -1,15 +1,9 @@
-import axios from 'axios';
-import { APP_CONFIG } from '@/utils';
+import { api } from './userService.js';
 
 /**
  * News Data Service layer.
  * Communicates directly with backend news REST endpoints.
  */
-const api = axios.create({
-  baseURL: APP_CONFIG.API_BASE_URL,
-  headers: { Accept: 'application/json' },
-});
-
 export const newsService = {
   /**
    * Fetches a paginated list of news articles.

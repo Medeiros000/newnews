@@ -22,6 +22,10 @@ PORT=3000
 USE_REDIS=true
 REDIS_URL="redis://localhost:6379"
 CURRENTS_API_KEY="sua_chave_aqui"
+JWT_SECRET="segredo_aleatorio_com_ao_menos_32_caracteres"
+JWT_REFRESH_SECRET="outro_segredo_aleatorio_com_ao_menos_32_caracteres"
+ADMIN_EMAIL="admin@seu-dominio.com"
+ADMIN_PASSWORD="senha_forte_com_ao_menos_12_caracteres"
 ```
 
 > **Chave da API:** Obtenha uma chave gratuita em [currentsapi.services](https://currentsapi.services/).  
@@ -96,6 +100,11 @@ O worker executa uma busca de notícias imediatamente ao iniciar e repete a cada
 | `USE_REDIS` | `true` | Define se o cache Redis deve ser utilizado (`true`) ou ignorado (`false`). |
 | `REDIS_URL` | `redis://localhost:6379` | URL de conexão com a instância do Redis. |
 | `CURRENTS_API_KEY` | — | Chave de autenticação da Currents API para o worker. |
+| `JWT_SECRET` / `JWT_REFRESH_SECRET` | desenvolvimento local | Segredos independentes usados para assinar os tokens. Em produção ambos são obrigatórios. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Credenciais privadas opcionais para criar/atualizar a conta administradora no seed. A senha deve ter pelo menos 12 caracteres. |
+| `CORS_ORIGINS` | `http://localhost:8080,http://localhost:5173` | Origens autorizadas para a sessão com cookie HttpOnly; informe a origem pública do frontend em produção. |
+
+O access token dura uma hora e é usado no cabeçalho de autorização. O refresh token fica em cookie `HttpOnly`, `Secure` e `SameSite=None` em produção; ele não é enviado no JSON nem guardado no `localStorage`. O cookie de produção exige `CORS_ORIGINS` com a origem exata do frontend e `REDIS_URL` funcional para rotação e revogação de sessões.
 
 ---
 

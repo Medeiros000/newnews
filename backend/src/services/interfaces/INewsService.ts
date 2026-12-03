@@ -30,6 +30,7 @@ export interface INewsService {
   getNewsById(queryOptions: QueryOptions): Promise<News | null>;
   getNewsBySlugAndIdPrefix(slug: string, idPrefix: string): Promise<News | null>;
   getRelatedNews(queryOptions: QueryOptions): Promise<News[] | null>;
+  recordView?(newsId: string, userId?: string): Promise<void>;
   createNews(data: CreateNewsDTO): Promise<News>;
   updateNews(id: string, data: UpdateNewsDTO): Promise<News | null>;
   deleteNews(id: string): Promise<boolean>;

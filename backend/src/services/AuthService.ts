@@ -139,6 +139,12 @@ export class AuthService {
     return true;
   }
 
+  public async logoutWithRefreshToken(refreshToken?: string) {
+    const payload = refreshToken ? verifyRefreshToken(refreshToken) : null;
+    if (payload) await this.cache.del(`user:refresh:${payload.userId}`);
+    return true;
+  }
+
   public async getMe(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

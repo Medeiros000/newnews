@@ -16,6 +16,7 @@ import { AuthRouter } from './routes/AuthRouter.js';
 import { UserRouter } from './routes/UserRouter.js';
 import { AdminRouter } from './routes/AdminRouter.js';
 import cors from 'cors';
+import { env } from './config/env.js';
 
 export class App {
 	public readonly instance: Application;
@@ -23,7 +24,8 @@ export class App {
 
 	constructor() {
 		this.instance = express();
-		this.cors = cors({ origin: '*' });
+		const allowedOrigins = env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean);
+		this.cors = cors({ origin: allowedOrigins, credentials: true });
 		this.setupMiddlewares();
 		this.setupRoutes();
 		this.setupErrorHandling();

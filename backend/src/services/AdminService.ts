@@ -18,7 +18,10 @@ export class AdminService {
       archivedNews,
       totalCategories,
       totalTags,
+      totalBookmarks,
       viewsAggregate,
+      topViewedRecords,
+      topSavedGroups,
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.news.count(),
@@ -27,8 +30,23 @@ export class AdminService {
       this.prisma.news.count({ where: { status: NewsStatus.ARCHIVED } }),
       this.prisma.category.count(),
       this.prisma.tag.count(),
+      this.prisma.bookmark.count(),
       this.prisma.news.aggregate({ _sum: { viewsCount: true } }),
+      this.prisma.news.findMany({
+        where: { status: NewsStatus.PUBLISHED },
+        take: 10,
+        orderBy: { viewsCount: 'desc' },
+        select: { id: true, title: true, slug: true, viewsCount: true, publishedAt: true, source: true },
+      }),
+      this.prisma.bookmark.groupBy({ by: ['newsId'], _count: { newsId: true }, orderBy: { _count: { newsId: 'desc' } }, take: 10 }),
     ]);
+
+    const savedIds = topSavedGroups.map((item) => item.newsId);
+    const savedNews = savedIds.length ? await this.prisma.news.findMany({
+      where: { id: { in: savedIds } },
+      select: { id: true, title: true, slug: true, publishedAt: true, source: true },
+    }) : [];
+    const savedById = new Map(savedNews.map((item) => [item.id, item]));
 
     return {
       users: {
@@ -47,6 +65,14 @@ export class AdminService {
       tags: {
         total: totalTags,
       },
+      bookmarks: {
+        total: totalBookmarks,
+      },
+      topViewed: topViewedRecords,
+      topSaved: topSavedGroups.flatMap((item) => {
+        const news = savedById.get(item.newsId);
+        return news ? [{ ...news, savedCount: item._count.newsId }] : [];
+      }),
     };
   }
 
@@ -96,6 +122,13 @@ export class AdminService {
   }
 
   public async updateUser(userId: string, data: { name?: string; role?: 'USER' | 'ADMIN'; isActive?: boolean }) {
+    if (data.role === 'USER' || data.isActive === false) {
+      const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+      const activeAdmins = await this.prisma.user.count({ where: { role: Role.ADMIN, isActive: true } });
+      if (target?.role === 'ADMIN' && activeAdmins <= 1) {
+        throw new Error('Não é possível remover o último administrador ativo.');
+      }
+    }
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {
@@ -116,6 +149,11 @@ export class AdminService {
   }
 
   public async deleteUser(userId: string) {
+    const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, isActive: true } });
+    if (target?.role === 'ADMIN' && target.isActive) {
+      const activeAdmins = await this.prisma.user.count({ where: { role: Role.ADMIN, isActive: true } });
+      if (activeAdmins <= 1) throw new Error('Não é possível remover o último administrador ativo.');
+    }
     await this.prisma.user.delete({
       where: { id: userId },
     });

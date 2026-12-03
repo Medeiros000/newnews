@@ -34,6 +34,10 @@ export class AdminController {
       const updated = await this.adminService.updateUser(userId, data);
       response.status(200).json({ success: true, data: updated });
     } catch (error) {
+      if (error instanceof Error && error.message.includes('último administrador')) {
+        response.status(409).json({ success: false, error: error.message });
+        return;
+      }
       next(error);
     }
   }
@@ -44,6 +48,10 @@ export class AdminController {
       await this.adminService.deleteUser(userId);
       response.status(200).json({ success: true, message: 'Usuário removido com sucesso.' });
     } catch (error) {
+      if (error instanceof Error && error.message.includes('último administrador')) {
+        response.status(409).json({ success: false, error: error.message });
+        return;
+      }
       next(error);
     }
   }

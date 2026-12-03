@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'newshub_jwt_super_secret_key_2026';
-const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'newshub_refresh_token_super_secret_2026';
+const JWT_SECRET = env.JWT_SECRET;
+const REFRESH_SECRET = env.JWT_REFRESH_SECRET;
 
 export interface TokenPayload {
   userId: string;
