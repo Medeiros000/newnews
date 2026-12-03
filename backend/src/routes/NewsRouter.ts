@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { NewsController } from '../controllers/NewsController.js';
 import type { INewsController } from '../controllers/interfaces/INewsController.js';
-import { attachOptionalUser, ensureAuthenticated, ensureAdmin } from '../middlewares/authMiddleware.js';
+import { attachOptionalUser, ensureAuthenticated, ensureAdmin, ensureNewsIngestionKey } from '../middlewares/authMiddleware.js';
 import { UserController } from '../controllers/UserController.js';
 
 export class NewsRouter {
@@ -22,6 +22,7 @@ export class NewsRouter {
   private setupRoutes(): void {
     this.router.use(attachOptionalUser);
     this.router.get('/', this.controller.getNews.bind(this.controller));
+    this.router.post('/ingest', ensureNewsIngestionKey, this.controller.createNews.bind(this.controller));
     this.router.post('/', ensureAuthenticated, ensureAdmin, this.controller.createNews.bind(this.controller));
     this.router.get('/search', this.controller.searchNews.bind(this.controller));
     this.router.get('/news-ingestion', ensureAuthenticated, ensureAdmin, this.controller.startNewsIngestion.bind(this.controller));

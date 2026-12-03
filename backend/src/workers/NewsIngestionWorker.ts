@@ -17,19 +17,18 @@ export class NewsIngestionWorker {
 		private readonly intervalMs: number = NEWS_INGESTION_INTERVAL_MS,
 	) {}
 
-	public start(): void {
-		if (this.ingestionTimer) {
-			return;
+	public start(runImmediately = true): void {
+		if (!this.ingestionTimer) {
+			this.ingestionTimer = setInterval(() => {
+				void this.runScheduled();
+			}, this.intervalMs);
+
+			console.log(
+				`⏱️  Ingestão de notícias agendada para rodar a cada ${this.intervalMs / 60_000} minutos.`,
+			);
 		}
 
-		void this.run();
-		this.ingestionTimer = setInterval(() => {
-			void this.run();
-		}, this.intervalMs);
-
-		console.log(
-			`⏱️  Ingestão de notícias agendada para rodar a cada ${this.intervalMs / 60_000} minutos.`,
-		);
+		if (runImmediately) void this.runScheduled();
 	}
 
 	public stop(): void {
@@ -41,18 +40,26 @@ export class NewsIngestionWorker {
 		this.ingestionTimer = undefined;
 	}
 
-	private async run(): Promise<void> {
+	/** Runs one ingestion immediately, independently of the scheduled interval. */
+	public async runNow(): Promise<boolean> {
 		if (this.isRunning) {
-			return;
+			return false;
 		}
 
 		this.isRunning = true;
 		try {
 			await this.pipeline.execute();
-		} catch (error) {
-			console.error('❌ Erro na ingestão de notícias:', error);
 		} finally {
 			this.isRunning = false;
+		}
+		return true;
+	}
+
+	private async runScheduled(): Promise<void> {
+		try {
+			await this.runNow();
+		} catch (error) {
+			console.error('❌ Erro na ingestão de notícias:', error);
 		}
 	}
 }

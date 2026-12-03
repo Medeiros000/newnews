@@ -25,12 +25,19 @@ export class NewsController implements INewsController {
 		return this.getNews(request, response, next);
 	}
 
-	public startNewsIngestion(_request: Request, response: Response): void {
-		getNewsIngestionWorker().start();
-		response.status(202).json({
-			success: true,
-			message: 'Ingestão de notícias ativada.',
-		});
+	public async startNewsIngestion(_request: Request, response: Response, next: NextFunction): Promise<void> {
+		try {
+			const worker = getNewsIngestionWorker();
+			worker.start(false);
+			const started = await worker.runNow();
+			if (!started) {
+				response.status(409).json({ success: false, error: 'Uma ingestão já está em andamento.' });
+				return;
+			}
+			response.status(200).json({ success: true, message: 'Ingestão executada com sucesso.' });
+		} catch (error) {
+			next(error);
+		}
 	}
 
 	public async getNewsById(
