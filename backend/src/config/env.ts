@@ -1,8 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-const productionFrontendOrigin = 'https://new-news-noticias.vercel.app';
-
 const envSchema = z.object({
 	DATABASE_URL: z.string().min(1),
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -16,15 +14,14 @@ const envSchema = z.object({
 		}, z.boolean())
 		.default(true),
 	REDIS_URL: z.string().default('redis://localhost:6379'),
-	CORS_ORIGINS: z.string().default('http://localhost:8080,http://localhost:5173').transform((value) => {
-		const origins = value.split(',').map((origin) => origin.trim()).filter(Boolean);
-		if (!origins.includes(productionFrontendOrigin)) origins.push(productionFrontendOrigin);
-		return [...new Set(origins)].join(',');
-	}),
+	CORS_ORIGINS: z.string().default('http://localhost:8080,http://localhost:5173'),
 	CURRENTS_API_KEY: z.string().optional(),
 }).superRefine((config, context) => {
 	if (config.NODE_ENV === 'production' && (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET)) {
 		context.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'JWT_SECRET e JWT_REFRESH_SECRET devem ser configurados em produção.' });
+	}
+	if (config.NODE_ENV === 'production' && !process.env.CORS_ORIGINS?.trim()) {
+		context.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'CORS_ORIGINS deve conter as origens autorizadas em produção.' });
 	}
 });
 
