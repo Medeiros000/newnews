@@ -1,9 +1,14 @@
 import bcrypt from 'bcryptjs';
 import { PrismaService } from './PrismaService.js';
 import { NewsMapper } from '../mappers/NewsMapper.js';
+import type { CacheProvider } from './cache/CacheProvider.js';
+import { getSharedCacheProvider } from './cache/createCacheProvider.js';
 
 export class UserService {
-  public constructor(private readonly prisma: PrismaService = PrismaService.getInstance()) {}
+  public constructor(
+    private readonly prisma: PrismaService = PrismaService.getInstance(),
+    private readonly cache: CacheProvider = getSharedCacheProvider(),
+  ) {}
 
   public async updateProfile(userId: string, data: { name?: string; bio?: string | null; avatarUrl?: string | null }) {
     const updated = await this.prisma.user.update({
@@ -46,6 +51,7 @@ export class UserService {
       where: { id: userId },
       data: { password: hashedPassword },
     });
+    await this.cache.del(`user:refresh:${userId}`);
 
     return true;
   }

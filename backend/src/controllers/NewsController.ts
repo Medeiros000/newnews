@@ -47,6 +47,7 @@ export class NewsController implements INewsController {
 				});
 				return;
 			}
+			await this.service.recordView?.(result.id, request.user?.userId);
 
 			response.json({ success: true, data: result });
 		} catch (error) {
@@ -82,6 +83,7 @@ export class NewsController implements INewsController {
 				});
 				return;
 			}
+			await this.service.recordView?.(result.id, request.user?.userId);
 
 			response.status(200).json({ success: true, data: result });
 		} catch (error) {

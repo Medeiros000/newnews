@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, type TokenPayload } from '../utils/jwt.js';
+import { PrismaService } from '../services/PrismaService.js';
 
 export interface AuthenticatedUser extends TokenPayload {}
 
@@ -11,11 +12,11 @@ declare global {
   }
 }
 
-export function ensureAuthenticated(
+export async function ensureAuthenticated(
   request: Request,
   response: Response,
   next: NextFunction,
-): void {
+): Promise<void> {
   const authHeader = request.headers.authorization;
 
   if (!authHeader) {
@@ -46,15 +47,44 @@ export function ensureAuthenticated(
     return;
   }
 
-  request.user = payload;
-  next();
+  try {
+    const user = await PrismaService.getInstance().user.findUnique({
+      where: { id: payload.userId },
+      select: { id: true, role: true, isActive: true },
+    });
+    if (!user?.isActive) {
+      response.status(401).json({ success: false, error: 'Sessão inválida ou conta inativa.' });
+      return;
+    }
+    request.user = { userId: user.id, role: user.role };
+    next();
+  } catch (error) {
+    next(error);
+  }
 }
 
-export function ensureAdmin(
+export async function attachOptionalUser(request: Request, response: Response, next: NextFunction): Promise<void> {
+  const authHeader = request.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) { next(); return; }
+  const payload = verifyAccessToken(authHeader.slice(7));
+  if (!payload) { next(); return; }
+  try {
+    const user = await PrismaService.getInstance().user.findUnique({
+      where: { id: payload.userId },
+      select: { id: true, role: true, isActive: true },
+    });
+    if (user?.isActive) request.user = { userId: user.id, role: user.role };
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function ensureAdmin(
   request: Request,
   response: Response,
   next: NextFunction,
-): void {
+): Promise<void> {
   if (!request.user) {
     response.status(401).json({
       success: false,
@@ -63,13 +93,26 @@ export function ensureAdmin(
     return;
   }
 
-  if (request.user.role !== 'ADMIN') {
+	try {
+		const user = await PrismaService.getInstance().user.findUnique({
+			where: { id: request.user.userId },
+			select: { role: true, isActive: true },
+		});
+		if (!user?.isActive) {
+			response.status(401).json({ success: false, error: 'Sessão inválida ou conta inativa.' });
+			return;
+		}
+		if (user.role !== 'ADMIN') {
     response.status(403).json({
       success: false,
       error: 'Acesso negado: permissão de Administrador necessária.',
     });
     return;
   }
+	} catch (error) {
+		next(error);
+		return;
+	}
 
   next();
 }

@@ -6,6 +6,7 @@ import { CreateNewsDTO, INewsService, UpdateNewsDTO } from './interfaces/INewsSe
 import { News } from '../models/entities/News.js';
 import { NewsMapper } from '../mappers/NewsMapper.js';
 import { generateSlug } from '../utils/slug.js';
+import { NewsStatus } from '../../generated/prisma/client.js';
 
 export class NewsService implements INewsService {
   public constructor(
@@ -21,6 +22,7 @@ export class NewsService implements INewsService {
     const tag = queryOptions.tag?.trim() || undefined;
 
     const where = {
+      status: NewsStatus.PUBLISHED,
       ...(query && {
         OR: [{ title: { contains: query } }, { description: { contains: query } }],
       }),
@@ -66,6 +68,14 @@ export class NewsService implements INewsService {
     return news;
   }
 
+  public async recordView(newsId: string, userId?: string): Promise<void> {
+    await this.prisma.news.update({ where: { id: newsId }, data: { viewsCount: { increment: 1 } } });
+    if (userId) {
+      await this.prisma.readingHistory.create({ data: { userId, newsId } });
+    }
+    await this.cache.del(`news:${newsId}`);
+  }
+
   public async getNewsById(queryOptions: QueryOptions): Promise<News | null> {
     const id = queryOptions.id?.trim();
     if (!id) {
@@ -78,8 +88,8 @@ export class NewsService implements INewsService {
       return cachedNews;
     }
 
-    const news = await this.prisma.news.findUnique({
-      where: { id },
+    const news = await this.prisma.news.findFirst({
+      where: { id, status: NewsStatus.PUBLISHED },
       include: {
         category: true,
         tags: true,
@@ -110,6 +120,7 @@ export class NewsService implements INewsService {
 
     const newsItem = await this.prisma.news.findFirst({
       where: {
+        status: NewsStatus.PUBLISHED,
         slug: cleanSlug,
         id: {
           startsWith: cleanPrefix,
@@ -146,6 +157,7 @@ export class NewsService implements INewsService {
     // Busca a notícia alvo tanto por id completo quanto por slug ou prefixo de id
     const currentNews = await this.prisma.news.findFirst({
       where: {
+        status: NewsStatus.PUBLISHED,
         OR: [
           { id: targetIdentifier },
           { slug: targetIdentifier },
@@ -169,6 +181,7 @@ export class NewsService implements INewsService {
     if (tagIds.length > 0) {
       const candidatesByTag = await this.prisma.news.findMany({
         where: {
+          status: NewsStatus.PUBLISHED,
           id: { not: currentId },
           tags: {
             some: {
@@ -205,19 +218,28 @@ export class NewsService implements INewsService {
       const excludedIds = [currentId, ...Array.from(relatedMap.keys())];
 
       try {
-        const similarityResults = await this.prisma.$queryRaw<Array<{ id: string; sim: number }>>`
-          SELECT id, similarity(title, ${currentNews.title}) AS sim
+        // Monta a query com placeholders posicionais
+        const placeholders = excludedIds.map((_, i) => `$${i + 2}`).join(', ');
+        const sql = `
+          SELECT id, similarity(title, $1) AS sim
           FROM news
-          WHERE id NOT IN (${PrismaService.getInstance() ? excludedIds : ''})
-            AND similarity(title, ${currentNews.title}) > 0.05
+          WHERE id NOT IN (${placeholders})
+            AND status = 'PUBLISHED'
+            AND similarity(title, $1) > 0.05
           ORDER BY sim DESC, published_at DESC
-          LIMIT ${needed};
+          LIMIT $${excludedIds.length + 2}
         `;
+        const similarityResults = await this.prisma.$queryRawUnsafe<Array<{ id: string; sim: number }>>(
+          sql,
+          currentNews.title,
+          ...excludedIds,
+          needed,
+        );
 
         if (Array.isArray(similarityResults) && similarityResults.length > 0) {
           const simIds = similarityResults.map((r) => r.id);
           const simNewsRecords = await this.prisma.news.findMany({
-            where: { id: { in: simIds } },
+            where: { id: { in: simIds }, status: NewsStatus.PUBLISHED },
             include: { category: true, tags: true },
           });
 
@@ -242,6 +264,7 @@ export class NewsService implements INewsService {
 
       const fallbackRecent = await this.prisma.news.findMany({
         where: {
+          status: NewsStatus.PUBLISHED,
           id: { notIn: excludedIds },
           categoryId: currentNews.categoryId, // prefere mesma categoria se houver
         },
@@ -263,7 +286,7 @@ export class NewsService implements INewsService {
         const remainingNeeded = limit - relatedMap.size;
         const allExcluded = [currentId, ...Array.from(relatedMap.keys())];
         const anyRecent = await this.prisma.news.findMany({
-          where: { id: { notIn: allExcluded } },
+          where: { id: { notIn: allExcluded }, status: NewsStatus.PUBLISHED },
           take: remainingNeeded,
           orderBy: { publishedAt: 'desc' },
           include: { category: true, tags: true },

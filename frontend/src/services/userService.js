@@ -4,13 +4,34 @@ import { APP_CONFIG } from '@/utils';
 export const api = axios.create({
   baseURL: APP_CONFIG.API_BASE_URL,
   headers: { Accept: 'application/json' },
+  withCredentials: true,
 });
+
+let sessionRefreshPromise;
+let accessToken = null;
+export function setAccessToken(token) {
+  accessToken = token || null;
+  // Remove credentials persisted by older versions of the client.
+  localStorage.removeItem('nn_access_token');
+  localStorage.removeItem('nn_refresh_token');
+}
+
+function refreshSession() {
+  if (!sessionRefreshPromise) {
+    sessionRefreshPromise = api.post('/auth/refresh').then(({ data }) => {
+      if (data.success && data.data?.accessToken) setAccessToken(data.data.accessToken);
+      return data;
+    }).finally(() => {
+      sessionRefreshPromise = null;
+    });
+  }
+  return sessionRefreshPromise;
+}
 
 // Interceptor para injetar Authorization token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('nn_access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;
 });
@@ -27,24 +48,16 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/refresh')
     ) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('nn_refresh_token');
-      if (refreshToken) {
+      if (!originalRequest.url?.includes('/auth/logout')) {
         try {
-          const { data: res } = await axios.post(
-            `${APP_CONFIG.API_BASE_URL}/auth/refresh`,
-            { refreshToken },
-          );
+          const res = await refreshSession();
           if (res.success && res.data?.accessToken) {
-            localStorage.setItem('nn_access_token', res.data.accessToken);
-            if (res.data.refreshToken) {
-              localStorage.setItem('nn_refresh_token', res.data.refreshToken);
-            }
+            setAccessToken(res.data.accessToken);
             originalRequest.headers.Authorization = `Bearer ${res.data.accessToken}`;
             return api(originalRequest);
           }
         } catch {
-          localStorage.removeItem('nn_access_token');
-          localStorage.removeItem('nn_refresh_token');
+          setAccessToken(null);
           window.dispatchEvent(new Event('auth:logout'));
         }
       }
@@ -64,6 +77,10 @@ export const authService = {
     return res;
   },
 
+  async refresh() {
+    return refreshSession();
+  },
+
   async getMe() {
     const { data: res } = await api.get('/auth/me');
     return res;
@@ -73,8 +90,7 @@ export const authService = {
     try {
       await api.post('/auth/logout');
     } finally {
-      localStorage.removeItem('nn_access_token');
-      localStorage.removeItem('nn_refresh_token');
+      setAccessToken(null);
     }
   },
 };

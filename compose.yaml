@@ -23,7 +23,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-newnews}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-newnews}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -32,6 +32,11 @@ services:
     image: redis:8-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   backend:
     build:
@@ -42,16 +47,20 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
+      - /app/generated
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-newnews}
       - REDIS_URL=redis://redis:6379
       - PORT=3000
+      - JWT_SECRET=${JWT_SECRET:-development-only-access-secret-change-before-deploy}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-development-only-refresh-secret-change-before-deploy}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - postgres
-      - redis
-
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres_data:
