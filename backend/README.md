@@ -120,6 +120,7 @@ Todas as rotas utilizam o prefixo `/api` (com exceção da raiz `/` que exibe um
 | `GET` | `/api/categories` | Lista todas as categorias cadastradas. |
 | `GET` | `/api/categories/:id` | Retorna uma categoria específica pelo seu UUID. |
 | `GET` | `/api/news` | Lista notícias com suporte a filtros (`query`, `category`) e paginação (`page`, `limit`). |
+| `POST` | `/api/news/ingest/run` | Executa imediatamente uma coleta da Currents API; exige `x-news-ingestion-key` e não requer corpo JSON. |
 | `POST` | `/api/news/ingest` | Insere uma notícia enviada por um serviço externo; exige o cabeçalho `x-news-ingestion-key` configurado em `NEWS_INGESTION_API_KEY`. |
 | `GET` | `/api/news/search` | Alias alternativo de busca textual para `/api/news`. |
 | `GET` | `/api/news/:id` | Retorna uma notícia específica pelo seu UUID. |

@@ -22,10 +22,10 @@ export class NewsRouter {
   private setupRoutes(): void {
     this.router.use(attachOptionalUser);
     this.router.get('/', this.controller.getNews.bind(this.controller));
+    this.router.post('/ingest/run', ensureNewsIngestionKey, this.controller.startNewsIngestion.bind(this.controller));
     this.router.post('/ingest', ensureNewsIngestionKey, this.controller.createNews.bind(this.controller));
     this.router.post('/', ensureAuthenticated, ensureAdmin, this.controller.createNews.bind(this.controller));
     this.router.get('/search', this.controller.searchNews.bind(this.controller));
-    this.router.get('/news-ingestion', ensureAuthenticated, ensureAdmin, this.controller.startNewsIngestion.bind(this.controller));
     this.router.get('/slug/:slug/related', this.controller.getRelatedNews.bind(this.controller));
     // Keep the explicit related route before /:slug/:idPrefix. Otherwise
     // Express treats `related` as the ID prefix and the detail handler returns 400.
